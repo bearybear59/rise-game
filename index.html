@@ -502,11 +502,11 @@ function title(){BGM.play("title",false);const sv=loadSave();scene("title",`<div
   <div class="tbot"><button class="btn" id="go">New Game</button>
   <div class="row2"><button class="btn ghost" id="cont" ${sv?"":"disabled"}>${sv?`Continue · Ep ${sv.ep}`:"Continue"}</button>
   <button class="btn ghost" id="galbtn">Endings · ${Object.keys(rec.end).length} / 27</button></div>
-  <p class="syncl"><span id="syncline">${syncText()}</span> <button class="rlink bkin" id="onbtn">${onAcct?"Online save":"Turn on online save"}</button> · <button class="rlink bkin" id="bkbtn">Backup code</button></p><p class="ver">Version ${VERSION}</p>
+  <p class="syncl"><span id="syncline">${syncText()}</span> ${ONOK?`<button class="rlink bkin" id="onbtn">${onAcct?"Online save":"Turn on online save"}</button>`:`<a class="rlink bkin" href="${ONLINE.site}" target="_blank" rel="noopener">Play the app version with online saves</a>`} · <button class="rlink bkin" id="bkbtn">Backup code</button></p><p class="ver">Version ${VERSION}</p>
   <button class="devlink" id="devbtn">Developer</button>
   <div class="devbox" id="devbox" hidden><div class="pw" id="pwrow"><input id="devpw" type="password" inputmode="numeric" placeholder="Password" aria-label="Developer password" autocomplete="off"><button class="btn" id="devok">Unlock</button></div><div class="err" id="pwerr"></div>
   <div id="devtools" hidden><p class="lab" style="color:#f3e2b6;margin:4px 0 6px">Play one episode</p><div class="epgrid">${EPS.map((e,i)=>`<button data-ep="${i+1}"><b>${i+1}</b>${e}</button>`).join("")}</div><label class="dev"><input type="checkbox" id="devc">Show hidden affection</label></div></div></div>`,
-  ()=>{panel.appendChild($("#devbtn"));panel.appendChild($("#devbox"));$("#bkbtn").onclick=()=>backupPanel(refreshTitle);$("#onbtn").onclick=()=>onlinePanel(refreshTitle);fitCast();$(".tcast").querySelectorAll("img").forEach(i=>{if(!i.complete)i.addEventListener("load",fitCast,{once:true})});setTimeout(fitCast,800);$("#devc").onchange=e=>{st.dev=e.target.checked;dbgBtn.hidden=!st.dev;if(!st.dev)dbg.classList.remove("on")};
+  ()=>{panel.appendChild($("#devbtn"));panel.appendChild($("#devbox"));$("#bkbtn").onclick=()=>backupPanel(refreshTitle);if($("#onbtn"))$("#onbtn").onclick=()=>onlinePanel(refreshTitle);fitCast();$(".tcast").querySelectorAll("img").forEach(i=>{if(!i.complete)i.addEventListener("load",fitCast,{once:true})});setTimeout(fitCast,800);$("#devc").onchange=e=>{st.dev=e.target.checked;dbgBtn.hidden=!st.dev;if(!st.dev)dbg.classList.remove("on")};
   $("#go").onclick=()=>montage(0);$("#cont").onclick=cont;$("#galbtn").onclick=gallery;
   $("#devbtn").onclick=()=>{const b=$("#devbox");b.hidden=!b.hidden;if(!b.hidden&&!$("#pwrow").hidden)$("#devpw").focus()};
   const unlock=()=>{if($("#devpw").value==="123"){$("#pwrow").hidden=true;$("#pwerr").textContent="";$("#devtools").hidden=false}else{$("#pwerr").textContent="Wrong password";$("#devpw").value="";$("#devpw").focus()}};
@@ -1316,13 +1316,13 @@ function restoreFrom(o){rec=mergeRec(rec,Object.assign(blankRec(),o.rec));saveRe
   if(b&&b.ep&&(!loc||(b.t||0)>(loc.t||0))){try{localStorage.setItem(SAVEKEY,JSON.stringify(b))}catch(e){}cloudPut("save",{ep:b.ep,at:b.at||null,t:b.t||Date.now(),json:JSON.stringify(b.st)});return true}return false}
 /* ---------- Online save (player name + PIN, Supabase) ---------- */
 const ONLINE={url:"https://fdxqitepluznprorahtp.supabase.co",key:"sb_publishable_FNyi57z0KBmH6teYKTIQWQ_FDfEPWfa",site:"https://bearybear59.github.io/rise-game/"};
-const ONKEY="rise_online_v1";
+const ONKEY="rise_online_v1",ONOK=/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 let onAcct=(()=>{try{return JSON.parse(localStorage.getItem(ONKEY))}catch(e){return null}})(),onState=onAcct?"pending":"off",onTimer=null,onBusy=false,onAgain=false;
 async function rpc(fn,args){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);
   try{const r=await fetch(ONLINE.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:ONLINE.key,"Content-Type":"application/json"},body:JSON.stringify(args),signal:ctl.signal});
     if(!r.ok)return {ok:false,err:"server"};return await r.json()}catch(e){return {ok:false,err:"network"}}finally{clearTimeout(tm)}}
 const snapshot=()=>({v:1,rec,save:loadSave()});
-function onlineKick(){if(!onAcct)return;clearTimeout(onTimer);onTimer=setTimeout(onlinePush,2500)}
+function onlineKick(){if(!onAcct||!ONOK)return;clearTimeout(onTimer);onTimer=setTimeout(onlinePush,2500)}
 async function onlinePush(){if(!onAcct)return;if(onBusy){onAgain=true;return}onBusy=true;
   const r=await rpc("rise_save",{p_name:onAcct.name,p_pin:onAcct.pin,p_data:snapshot()});onBusy=false;
   if(r.ok)onState="on";else if(r.err==="wrong"||r.err==="missing"){onState="bad"}else onState="offline";
@@ -1751,7 +1751,7 @@ const RESUME={};const asv=(n,f)=>{RESUME[n]=f;return function(){if(!st.only&&st.
 meet=asv("meet",meet);practice=asv("practice",practice);dinner=asv("dinner",dinner);freeTime=asv("freeTime",freeTime);night=asv("night",night);feed=asv("feed",feed);freeTime2=asv("freeTime2",freeTime2);night2=asv("night2",night2);feed2=asv("feed2",feed2);freeTime3=asv("freeTime3",freeTime3);teaser=asv("teaser",teaser);cliff3=asv("cliff3",cliff3);leak=asv("leak",leak);sisCall=asv("sisCall",sisCall);crisis=asv("crisis",crisis);triangle=asv("triangle",triangle);choose=asv("choose",choose);soloRoute=asv("soloRoute",soloRoute);groupClimax=asv("groupClimax",groupClimax);tickets=asv("tickets",tickets);showDay=asv("showDay",showDay);finalCount=asv("finalCount",finalCount);confession=asv("confession",confession);
 if(window.__t)Object.assign(window.__t,{timeCard,sisPhoto,lineup});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-title();cloudInit();if(onAcct)setTimeout(onlinePull,600);
+title();cloudInit();if(onAcct&&ONOK)setTimeout(onlinePull,600);
 }
 </script>
 </body>
